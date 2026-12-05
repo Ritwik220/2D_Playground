@@ -42,12 +42,12 @@ const app: Express = express();
 const httpServer = createServer(app);
 
 const frontendUrl = process.env.VITE_FRONTEND_URL || "http://localhost:5173";
-// const frontendUrl = "https://2-d-playground.vercel.app";
+const frontendUrl = "https://2-d-playground.vercel.app";
 const loginUrl = frontendUrl + "/login";
 const registerUrl = frontendUrl + "/register";
 // for cors
 app.use(cors({
-  origin: [frontendUrl, 'https://2-d-playground.vercel.app', 'https://2-d-playground-fp22.vercel.app'], 
+  origin: [frontendUrl, 'https://2-d-playground.vercel.app', 'https://2-d-playground-fp22.vercel.app'],
   methods: ["GET", "POST", "PATCH", "OPTIONS"],
   credentials: true
 }));
@@ -68,7 +68,7 @@ const sessionMiddleware = session({
   secret: process.env.SECRET_KEY!,
   resave: false,
   saveUninitialized: false,
-  cookie: { httpOnly: true, secure: process.env.DEPLOY == "true", sameSite: "none", maxAge: 1000 * 60 * 60 * 24 * 7 },
+  cookie: { httpOnly: true, secure: process.env.DEPLOY == "true", sameSite: "lax", maxAge: 1000 * 60 * 60 * 24 * 7 },
 });
 
 //session
@@ -154,7 +154,7 @@ io.on("connection", async (socket) => {
         }
 
         if (!player) return;
-        
+
 
         // Only the latest connection for this user may update their save spot
         if (userSockets.get(user.id) === socket.id) {
@@ -173,7 +173,7 @@ io.on("connection", async (socket) => {
             }
         }
 
-        
+
 
         console.log("Player disconnected:", player.user_id);
     });
@@ -211,7 +211,7 @@ io.on("connection", async (socket) => {
     socket.on("voice_ready", async () => {
         console.log("voice ready fired");
         const possibleDuplicatePeers = await pubClient.hget("peerSockets:global", player.user_id);
-        if(possibleDuplicatePeers) 
+        if(possibleDuplicatePeers)
             await pubClient.srem("voiceReadyPeers:global", possibleDuplicatePeers);
         const sharedVoiceReadyPeers = await pubClient.smembers("voiceReadyPeers:global");
         await pubClient.sadd("voiceReadyPeers:global", socket.id);
@@ -425,7 +425,7 @@ io.on("connection", async (socket) => {
     })
 
 
-   
+
     // if(!user) {
     //     try{
     //         console.log("User not found on cache getting him/her from the database");
@@ -442,7 +442,7 @@ io.on("connection", async (socket) => {
     //     catch(err) {
     //         console.error("User not found: ", err);
     //     }
-        
+
     // }
     // console.log(user.display_name+ " joined");
 
@@ -475,7 +475,7 @@ io.on("connection", async (socket) => {
         player.y = Number(stored_user.y);
     }
 
-    
+
     // Adding the player in the local map(for quick access during movement) and redis shared player map(for sprite creation across instances)
     players.set(socket.id, player);
     const possibleDuplicate = await pubClient.hget("playerSockets:global", player.user_id);
@@ -495,7 +495,7 @@ io.on("connection", async (socket) => {
 
     // sending the spawn position so that the sprite in the frontend can be created accordingly
     socket.emit("spawn player", user.save_spot, user);
-    
+
 
     // getting all the players from the common redis store
     const sharedPlayers = await pubClient.hgetall("players:global");
@@ -531,7 +531,7 @@ io.on("connection", async (socket) => {
                 console.error("Failed to save session:", err);
             }
         });
-        
+
 
         socket.broadcast.to("global room").emit("player_moved", player);
     })
@@ -541,7 +541,7 @@ io.on("connection", async (socket) => {
         console.error("socket connection error: ", err)
     })
 
-    
+
 
 })
 
@@ -593,8 +593,8 @@ app.post("/auth/register/", async (req, res, next) => {
     const displayName = data.display_name;
     var ifRegistered = false;
     try {
-        const checkRegistered = await db.query(`SELECT * 
-            FROM users 
+        const checkRegistered = await db.query(`SELECT *
+            FROM users
             WHERE user_name=$1`,
         [username]);
         if(checkRegistered.rows.length != 0)
@@ -623,20 +623,20 @@ app.post("/auth/register/", async (req, res, next) => {
                 [username, hashedpassword, displayName]
             );
             const user = response.rows[0];
-            req.logIn(user, (err) => { 
-                if (err) 
-                    return next(err); 
-                req.session.save((err) => { 
-                    if (err) 
-                        return next(err); 
+            req.logIn(user, (err) => {
+                if (err)
+                    return next(err);
+                req.session.save((err) => {
+                    if (err)
+                        return next(err);
                     console.log(user + " logged in");
                     return res.status(201).json({
-                         message: "User registered", 
-                         code: 1, 
-                         user 
+                         message: "User registered",
+                         code: 1,
+                         user
                         }
-                    ); 
-                }); 
+                    );
+                });
             });
         }
         catch(err) {
@@ -648,7 +648,7 @@ app.post("/auth/register/", async (req, res, next) => {
         }
 
     }
-    
+
 })
 
 
@@ -952,19 +952,19 @@ passport.use(new Strategy(async function verify(username, password, cb) {
     var correctPassword = false;
     var user: any;
     try {
-         const isRegistered = await db.query(`SELECT * 
-            FROM users 
+         const isRegistered = await db.query(`SELECT *
+            FROM users
             WHERE user_name=$1`,
         [username]);
-         
+
          if(isRegistered.rows.length != 0) {
             foundUser = true;
             user = isRegistered.rows[0];
             correctPassword = await bcrypt.compare(password, user.password_hash)
          }
-        else 
+        else
             foundUser = false;
-        
+
     }
     catch(err) {
         console.log("Unable to find user: ", err);
