@@ -15,6 +15,19 @@ import { createAdapter } from '@socket.io/redis-adapter';
 const PgStore = connectPgSimple(session);
 
 
+
+// Calling the REST API TO fetch the TURN Server Credentials
+const response =
+  await fetch("https://2d-playground.metered.live/api/v1/turn/credentials?apiKey="+process.env.TURN_API);
+
+// Saving the response in the iceServers array
+const iceServers = await response.json();
+
+// Using the iceServers array in the RTCPeerConnection method
+var myPeerConnection = new RTCPeerConnection({
+  iceServers: iceServers
+});
+
 // Defining the number of hash cycles
 const hash = 10;
 
@@ -124,6 +137,7 @@ const port = process.env.PORT || 3000;
 
 
 io.on("connection", async (socket) => {
+    socket.emit("IceServerInfo", iceServers);
     let player: any;
          // disconnect
     socket.on("disconnect", async () => {

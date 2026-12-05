@@ -4,29 +4,7 @@ import { Socket } from "socket.io-client";
 import { VirtualJoystick } from "phaser-virtual-joystick";
 import {socket} from "./Socket";
 
-const ICE_SERVERS: RTCIceServer[] = [
-    { urls: "stun:stun.relay.metered.ca:80" },
-    {
-        urls: "turn:global.relay.metered.ca:80",
-        username: import.meta.env.VITE_TURN_USERNAME,
-        credential: import.meta.env.VITE_TURN_PASSWORD,
-    },
-    {
-        urls: "turn:global.relay.metered.ca:80?transport=tcp",
-        username: import.meta.env.VITE_TURN_USERNAME,
-        credential: import.meta.env.VITE_TURN_PASSWORD,
-    },
-    {
-        urls: "turn:global.relay.metered.ca:443",
-        username: import.meta.env.VITE_TURN_USERNAME,
-        credential: import.meta.env.VITE_TURN_PASSWORD,
-    },
-    {
-        urls: "turns:global.relay.metered.ca:443?transport=tcp",
-        username: import.meta.env.VITE_TURN_USERNAME,
-        credential: import.meta.env.VITE_TURN_PASSWORD,
-    },
-];
+var ICE_SERVERS: RTCIceServer[];
 export default class GameScene extends Phaser.Scene {
     private fpsText: any;
     // private lastFootstep = 0;
@@ -184,7 +162,7 @@ export default class GameScene extends Phaser.Scene {
                 return;
             }
         });
-        
+
     }
 
     // helper function
@@ -218,7 +196,7 @@ export default class GameScene extends Phaser.Scene {
         sprite.on("pointerup", () => {
             this.createPlayerMenu(sprite, player.user_id);
         })
-        
+
 
         const nameTag = this.add.text(
             player.x,
@@ -236,7 +214,7 @@ export default class GameScene extends Phaser.Scene {
 
         this.uiCamera.ignore(sprite);
         this.uiCamera.ignore(nameTag);
-        
+
 
         if (this.player) {
             this.physics.add.collider(this.player, sprite);
@@ -299,7 +277,7 @@ export default class GameScene extends Phaser.Scene {
         }
         this.pendingCandidates.delete(peer_id);
     }
-    
+
 
     private async flushPendingCandidates(peer_id: string, peer: RTCPeerConnection) {
         const queued = this.pendingCandidates.get(peer_id);
@@ -387,7 +365,7 @@ export default class GameScene extends Phaser.Scene {
         [ground, objecs, water, dirt, fence].forEach(layer => {
             layer?.setScale(1);
         });
-        
+
 
         [objecs, fence].forEach(layer => {
             layer?.setCollisionByExclusion([-1]);
@@ -399,7 +377,7 @@ export default class GameScene extends Phaser.Scene {
             color: '#1e00ff'
         });
 
-        
+
         // getting the main camera
         this.camera = this.cameras.main;
         this.camera.ignore(this.fpsText);
@@ -436,10 +414,10 @@ export default class GameScene extends Phaser.Scene {
         updateZoom(this.scale.gameSize);
 
         this.scale.on("resize", updateZoom);
-        
-        
 
-        
+
+
+
         // Adding the joystick
         this.joystick = new VirtualJoystick({scene: this});
         this.add.existing(this.joystick)
@@ -474,6 +452,9 @@ export default class GameScene extends Phaser.Scene {
 
             console.log("Microphone enabled:", enabled);
         });
+      this.socket.on("IceServerInfo", (iceServers) => {
+        ICE_SERVERS = iceServers;
+        })
         this.socket.on("connect", () => {
             console.log("Player Connected:", this.socket.id);
         });
@@ -501,7 +482,7 @@ export default class GameScene extends Phaser.Scene {
             this.player.on('pointerup', () => {
                 this.createPlayerMenu(this.player, user.id);
             })
-            
+
 
             this.player.setScale(0.7);
             // this.player.setScale(0.5);
@@ -552,10 +533,10 @@ export default class GameScene extends Phaser.Scene {
             // send chat_hand_shake_answer to backend, create a room there and send chat_handshake_accepted to the other client
         })
 
-        
+
         // Move the sprite of the user(other than out player) that moved
         this.socket.on("player_moved", (player) => {
-            
+
             // this.addOrUpdateOtherPlayer(player);
             var sprite = this.otherPlayers.get(player.user_id);
 
@@ -596,8 +577,8 @@ export default class GameScene extends Phaser.Scene {
             this.cleanupPeer(socket_id);
             this.otherPlayerNameTags.get(user_id)?.destroy();
             this.otherPlayerNameTags.delete(user_id);
-            
-            
+
+
             console.log("Checking if sprite exists");
             if (!sprite) return;
 
@@ -632,7 +613,7 @@ export default class GameScene extends Phaser.Scene {
 
 
 
-        
+
 
         // --- Voice signaling ---
 
@@ -647,7 +628,7 @@ export default class GameScene extends Phaser.Scene {
                 await peer.setRemoteDescription(offer);
                 // remove the pending ice candidates as a suitable path has been found
                 await this.flushPendingCandidates(sender, peer);
-                
+
                 const answer = await peer.createAnswer();
                 // Stores the answer as the local description
                 await peer.setLocalDescription(answer);
@@ -711,12 +692,12 @@ export default class GameScene extends Phaser.Scene {
             console.error("Failed to get microphone access:", err);
         }
 
-        
+
 
         EventBus.emit("lol", this);
     }
 
-    
+
     update(_time: number, _delta: number) {
         if(!this.player) return;
         this.joystick?.update();
@@ -807,9 +788,9 @@ export default class GameScene extends Phaser.Scene {
             const targetX = sprite.getData("targetX");
             const targetY = sprite.getData("targetY");
             const name_tag = this.otherPlayerNameTags.get(id);
-            
+
             if (targetX === undefined || targetY === undefined) return;
-            
+
             sprite.x = Phaser.Math.Linear(sprite.x, targetX, 0.25);
             sprite.y = Phaser.Math.Linear(sprite.y, targetY, 0.25);
             if(name_tag) {
