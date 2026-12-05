@@ -23,10 +23,6 @@ const response =
 // Saving the response in the iceServers array
 const iceServers = await response.json();
 
-// Using the iceServers array in the RTCPeerConnection method
-var myPeerConnection = new RTCPeerConnection({
-  iceServers: iceServers
-});
 
 // Defining the number of hash cycles
 const hash = 10;
