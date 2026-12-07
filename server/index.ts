@@ -25,7 +25,7 @@ const PgStore = connectPgSimple(session);
 const iceServers = [
     { urls: "stun:stun.l.google.com:19302" },
     {
-        urls: "free.expressturn.com:3478",
+        urls: "turn:free.expressturn.com:3478?transport=tcp",
         username: process.env.TURN_USERNAME,
         credential: process.env.VITE_TURN_PASSWORD,
     },
